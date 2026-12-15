@@ -1,28 +1,16 @@
+import { root } from './stem.util.ts'
 import {
   BufferGeometry,
   CanvasTexture,
   Float32BufferAttribute,
   Points,
   ShaderMaterial,
-  Vector3,
 } from 'three'
 
 const { sin, cos, exp } = Math
 const letters = Array.from('amxnhzrvtswqojlceuygfԱսՍնքԼծжядлвкшя')
 const marks = Array.from('.,+*/;:=-_~^|#%:@*\\~;')
 export const glyphs = letters.concat(marks)
-// This is the same point on the spine as mature(rootT) in the vertex shader.
-export const rootT = 0.91
-const t = rootT
-export const root = new Vector3(
-  -1.43 * 0.12 +
-    0.62 * sin(5.3 * t) -
-    0.59 * t +
-    0.052 * sin(22 * t) +
-    0.022 * sin(38 * t),
-  -1.43 * 0.768 - 6 * t,
-  -1.43 * 0.629 + 0.26 * sin(6 * t) + 0.084 * sin(17 * t),
-)
 export function soilGeometry() {
   let seed = 1015
   const rand = () =>

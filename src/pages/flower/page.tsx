@@ -1,9 +1,8 @@
 import { useFlower, messages } from '@/units/flower'
-import { Planting } from './planting.component'
 import { Dust } from './dust.component'
 import s from './flower.module.css'
 export function FlowerPage() {
-  const { state, intro, canvas, overlay } = useFlower()
+  const { state, canvas, overlay } = useFlower()
   return (
     <main className={s.root}>
       <h1 className={s.hidden}>Alexandra. I love you</h1>
@@ -13,7 +12,7 @@ export function FlowerPage() {
         tabIndex={0}
         role="img"
         className={s.canvas}
-        aria-label="Пион из признаний в любви"
+        aria-label="Из семечка с признаниями на четырёх языках вырастает пион"
         aria-describedby="instructions"
       >
         Alexandra. I love you
@@ -23,7 +22,6 @@ export function FlowerPage() {
         масштаб. Home возвращает исходный вид. End показывает раскрытый цветок.
         Обновите страницу для повтора.
       </p>
-      {intro && state === 'ready' && <Planting />}
       <canvas aria-hidden="true" ref={overlay} className={s.photons} />
       {state === 'loading' && (
         <p role="status" className={s.hidden}>

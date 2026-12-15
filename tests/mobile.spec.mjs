@@ -18,7 +18,7 @@ try {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(url)
-  const seed = page.locator('text[lang="hy"]')
+  const seed = page.locator('canvas[data-stage="seed"]')
   await seed.first().waitFor()
   assert.ok(
     await page.evaluate(
@@ -43,7 +43,7 @@ try {
   await page.waitForFunction(
     () => +document.querySelector('canvas').dataset.zoom > 1,
   )
-  assert.equal(await seed.count(), 3)
+  assert.equal(await seed.count(), 1)
   await page.setViewportSize({ width: 844, height: 390 })
   await page.reload()
   await seed.first().waitFor()

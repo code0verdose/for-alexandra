@@ -1,4 +1,4 @@
-import { rootT } from './soil.util'
+import { axis, rootT, stemLength } from './stem.util'
 import { DoubleSide, ShaderMaterial, Texture } from 'three'
 export function pigment(atlas: Texture) {
   return new ShaderMaterial({
@@ -10,7 +10,7 @@ export function pigment(atlas: Texture) {
       bloom: { value: 1 },
     },
     vertexShader: `
-   attribute float light;
+   attribute float light,azimuth;
    attribute vec4 part,growth;
    attribute vec3 along,center;
    uniform float gather,bloom,zoom;
@@ -18,10 +18,12 @@ export function pigment(atlas: Texture) {
    varying vec2 U;
    varying vec3 N;
    varying float L,fade; varying vec2 arc;
-   const vec3 axis=vec3(.120,.768,.629);
+   const vec3 axis=vec3(${axis.x},${axis.y},${axis.z});
    const vec3 base=-1.43*axis;
    vec3 mature(float t){
-     return base+vec3(.62*sin(5.3*t)-.59*t+.052*sin(22.*t)+.022*sin(38.*t),-6.*t,.26*sin(6.*t)+.084*sin(17.*t));
+     float y=-${stemLength}*t;
+     vec3 trunk=vec3(.29*sin(6.45*t)-.08*t+.047*sin(22.*t)+.018*sin(38.*t),y,.18*sin(6.1*t)+.052*sin(17.*t));
+     return base+mix(axis*(y/axis.y),trunk,smoothstep(0.,.31,t));
    }
    // The growing spine starts at a fixed soil line. A hook straightens
    // from the base towards the tip while the upper internodes elongate.
@@ -30,7 +32,7 @@ export function pigment(atlas: Texture) {
      float g=gather;
      float bend=1.-smoothstep(.105,.41,g);
      vec3 root=mature(${rootT});
-     vec3 hook=vec3(.55*(cos(3.86*s)-1.),.99*s+.625*sin(3.91*s),.15*sin(5.*s));
+     vec3 hook=vec3(.39*(cos(3.48*s)-1.),1.18*s+.44*sin(3.8*s),.15*sin(5.*s));
      vec3 grown=mature(t)-root;
      vec3 shoot=mix(hook, grown*vec3(.32,.48,.68),1.-bend);
      vec3 shape=mix(shoot,grown,smoothstep(.22,1.,g));
@@ -44,29 +46,36 @@ export function pigment(atlas: Texture) {
     float open=smoothstep(delay,delay+.56,bloom);
     vec3 p=position;
     vec3 head=spine(0.);
+    float ball=smoothstep(.53,.985,gather);
+    vec3 tangentAxis=normalize(head-spine(.012)+vec3(0.,.000001,0.));
+    vec3 right=normalize(cross(tangentAxis,vec3(0.,0.,1.)));
+    vec3 front=cross(right,tangentAxis);
     if(part.z<.5){
       float h=dot(p,axis);
       vec3 radial=p-h*axis;
-      vec3 bud=radial*(.535-.367*pow(v,4.))+axis*mix(-1.42,1.08,v);
-      vec3 petal=mix(bud,p,open)-base;
-      // The stem lifts the nodding bud before the outer tips unroll.
-      float ball=smoothstep(.56,.99,gather);
-      float tilt=1.12*(1.-smoothstep(.6,.97,gather));
-      petal.xy=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*petal.xy;
+      // Roll each whorl over the same bud, from the receptacle to the crown.
+      float whorl=floor(part.w);
+      float phi=atan(radial.x,radial.z);
+      float latitude=.085+v*(2.87-.23*pow(abs(2.*part.x-1.),3.)+.065*sin(part.w*7.));
+      float r=(1.025-.066*whorl)*sin(latitude)+.042*sin(7.*phi+part.w)*v;
+      float y=(1.-cos(latitude))*1.11+.05*sin(5.*phi+part.w)*pow(v,5.);
+      vec3 bud=(right*sin(phi)+front*cos(phi))*r+tangentAxis*y;
+      vec3 petal=mix(bud,p-base,open);
       petal+=radial*.09*sin(open*3.14159)*v;
       p=head+petal*ball;
       fade=smoothstep(.0,.12,ball);
     }else if(growth.w<0.){
       vec3 shell=position-mature(v);
       vec3 tangent=normalize(spine(v+.001)-spine(v)+vec3(0.,-.000001,0.));
-      float twist=atan(tangent.x,-tangent.y)-atan(3.286*cos(5.3*v)-.59+1.144*cos(22.*v)+.836*cos(38.*v),6.);
+      vec3 rest=mature(v+.001)-mature(v);
+      float twist=atan(tangent.x,-tangent.y)-atan(rest.x,-rest.y);
       shell.xy=mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*shell.xy;
       float taper=mix(.65+.35*smoothstep(0.,.27,v),1.,smoothstep(.42,.86,gather));
       p=spine(v)+shell*(.32+.68*smoothstep(.13,.94,gather))*taper;
 
       fade=smoothstep(.0,.03,gather)*(1.-smoothstep(${rootT}-.01,${rootT}+.016,v));
     }else{
-      float t=(base.y-growth.y)/6.;
+      float t=(base.y-growth.y)/${stemLength};
       vec3 node=spine(t);
       vec3 limb=position-growth.xyz;
       float start=growth.w;
@@ -74,24 +83,25 @@ export function pigment(atlas: Texture) {
       float unfold=smoothstep(start+.075,start+.46,gather);
       if(start>.5){
         // The sepals first enclose the developing flower and then peel back.
-        float spread=smoothstep(.63,.97,gather);
-        float shellSize=smoothstep(.12,.52,gather);
-        float lift=smoothstep(.025,.24,gather);
-        float len=.12+.61*lift+.62*shellSize;
-        vec3 tangent=normalize(head-spine(.027)+vec3(0.,.00001,0.));
-        // Fold six sepals into a pointed terminal shoot that follows the bending stem.
-        vec3 right=normalize(cross(tangent,vec3(0.,0.,1.)));
-        vec3 front=cross(right,tangent);
-        float phi=atan(limb.z,limb.x);
-        float curve=sin(3.14159*v);
-        float radius=(.035*(1.-v)+(.053+.23*shellSize)*curve)*lift;
-        float turn=phi+.88*v+(part.x-.5)*1.9;
-        vec3 cover=tangent*(len*v-.052)+radius*(right*cos(turn)+front*sin(turn));
-        // Stay clasped around the developing bud. The outer petals
-        // and calyx then open together, leaving the stem junction intact.
-        vec3 clasp=vec3(limb.x*.72,limb.y*.29+.58*v,limb.z*.77);
-        vec3 calyx=mix(clasp,limb,smoothstep(.04,.64,bloom));
-        p=head+mix(cover,calyx,spread);
+        float lift=smoothstep(.015,.24,gather);
+        float fullness=smoothstep(.12,.55,gather);
+        float x=part.x*2.-1.;
+        float wave=sin(3.14159265*v);
+        float turn=azimuth+.18*wave+x*(.565*(1.-pow(v,2.))+.035*wave);
+        vec3 outwards=right*sin(turn)+front*cos(turn);
+        // The folded green tip straightens, swells around the bud and
+        // finally bends down into the six open blades of the calyx.
+        float radius=(.046*(1.-v)+(.068+.21*fullness)*wave)*lift;
+        float len=.1+.53*lift+.45*fullness;
+        vec3 cover=tangentAxis*(len*v-.08)+outwards*radius;
+        float h=mix(-.36,1.34+.27*sin(azimuth*3.),v);
+        float bulge=sqrt(max(.0,1.-pow(abs(h/1.11-1.),2.)));
+        float skirt=.15+.93*(1.-exp(-v*5.));
+        float width=max(skirt,1.11*bulge)+.044*wave*(1.-x*x)+.12*pow(v,7.);
+        vec3 clasp=tangentAxis*h+outwards*width;
+        vec3 shell=mix(cover,clasp,ball);
+        float peel=smoothstep(.015,.53+.08*cos(azimuth*3.),bloom);
+        p=head+mix(shell,limb,peel)+outwards*.26*sin(peel*3.14159)*wave;
         leaf=lift;
       }else{
         float dist=length(limb);
@@ -121,7 +131,7 @@ export function pigment(atlas: Texture) {
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
    }`,
     fragmentShader: `
-   uniform float zoom,gather;
+   uniform float zoom,gather,bloom;
    uniform sampler2D atlas;
    varying vec4 P;
    varying vec2 U;
@@ -145,7 +155,7 @@ export function pigment(atlas: Texture) {
       ink*=.71+.29*smoothstep(.0,.78,v);
       ink=mix(vec3(.42,.67,.34),ink,smoothstep(.55,.87,gather));
     }else{
-      float t=clamp(.08+.51*L+.31*key+.12*P.w+.12*rim,0.,1.);
+      float t=clamp(.14+.51*L+.26*key+.15*P.w+.12*rim,0.,1.);
       if(P.z<1.5){
         float x=abs(u-.5)*2.;
         t+=.25*exp(-x*45.)+.145*exp(-edge*82.)+.059*pow(.5+.5*cos((v-.24*x)*66.),9.);
@@ -155,7 +165,10 @@ export function pigment(atlas: Texture) {
     }
     vec2 stroke=arc*vec2(1.,gl_FrontFacing?1.:-1.);
     // Slight perspective correction at glancing angles keeps the handwriting visible.
-    if(P.z<.5) stroke=mix(stroke,U,vec2(.46,.24));
+    if(P.z<.5) {
+      stroke=mix(stroke,U,vec2(.46,.24));
+      stroke.y*=mix(.43,1.,smoothstep(.02,.78,bloom));
+    }
     stroke+=vec2(4.31,3.28)*P.w;
     if(P.z>.5&&P.z<1.5){
       float lengthwise=abs(arc.x);

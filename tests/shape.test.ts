@@ -48,7 +48,7 @@ test('stem flares at leaf nodes and narrows at the growing tip', () => {
       ),
     )
     if (t === 0) tip = diam
-    if (Math.abs(t - 0.38) < 0.01) node = Math.max(diam, node)
+    if (Math.abs(t - 0.44) < 0.01) node = Math.max(diam, node)
     if (Math.abs(t - 0.31) < 0.012) middle = Math.max(diam, middle)
   }
   assert.ok(node > middle * 1.2 && middle > tip * 1.4)
@@ -81,4 +81,44 @@ test('the six open sepals fan out below the blossom with tapered tips', () => {
   assert.ok(tips.some(([x, y]) => x < -0.9 && y < -1.85))
   assert.ok(tips.some(([x, y]) => x > 1 && y < -1.85))
   mesh.dispose()
+})
+test('the upper stem meets the blossom on its axis with a flared green collar', () => {
+  const mesh = flower()
+  const { position, part, growth } = mesh.attributes
+  const rows = []
+  let inner = 0
+  for (let i = 0; i < part.count; i++) {
+    if (growth.getW(i) === -1 && part.getX(i) === 0 && part.getY(i) < 0.022) {
+      rows.push(
+        [0, 1, 2].map(
+          (k) =>
+            (position.array[3 * i + k] + position.array[3 * (i + 10) + k]) / 2,
+        ),
+      )
+    }
+    if (growth.getW(i) > 0.5 && part.getY(i) === 0 && part.getX(i) === 0.5) {
+      const distance = Math.hypot(
+        ...rows[0].map((v, k) => v - position.array[3 * i + k]),
+      )
+      if (distance < 0.5) inner++
+    }
+  }
+  const direction = rows[0].map((v, k) => v - rows[2][k])
+  const alignment =
+    direction.reduce((sum, v, k) => sum - v * rows[0][k], 0) /
+    Math.hypot(...direction) /
+    Math.hypot(...rows[0])
+  assert.ok(alignment > 0.99)
+  assert.equal(inner, 6)
+  mesh.dispose()
+})
+test('the mature stem stays near vertical, with a gentle bend', () => {
+  const { position, part, growth } = flower().attributes
+  let bend = 0
+  for (let i = 0; i < part.count; i++) {
+    if (growth.getW(i) !== -1 || part.getX(i) !== 0) continue
+    const offset = (position.getX(i) + position.getX(i + 10)) / 2
+    bend = Math.max(bend, Math.abs(offset))
+  }
+  assert.ok(bend > 0.1 && bend < 0.45)
 })

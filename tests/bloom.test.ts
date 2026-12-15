@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { timeline } from '../src/units/flower/lib/timeline.util.ts'
-import { seedLines } from '../src/pages/flower/seed.constant.ts'
+import { seedLines } from '../src/units/flower/model/seed.constant.ts'
 test('the seed contains four languages including Armenian, Russian and English', () => {
   assert.deepEqual(
     seedLines.slice(0, 4).map((x) => x.lang),
     ['en', 'ru', 'hy', 'fr'],
   )
-  assert.ok(seedLines.length >= 10)
+  assert.equal(seedLines.length, 32)
   assert.match(seedLines[2].text, /Ես քեզ սիրում եմ/)
 })
 test('planting, sprout, bud and bloom in sequence', () => {

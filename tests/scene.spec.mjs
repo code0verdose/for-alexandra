@@ -13,12 +13,16 @@ try {
   const errors = [],
     requests = []
   page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
   page.on('request', (req) => {
     if (!req.url().startsWith('data:')) requests.push(req.url())
   })
+  await page.clock.install()
   await page.goto(url)
   const art = page.getByRole('img')
-  const seed = page.locator('text[lang="hy"]')
+  const seed = page.locator('canvas[data-stage="seed"]')
   await seed.first().waitFor()
   assert.equal(await page.getByRole('button').count(), 0)
   assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1)
@@ -35,15 +39,22 @@ try {
   await page.waitForFunction(
     () => +document.querySelector('canvas').dataset.zoom > 1,
   )
-  assert.equal(await seed.count(), 3)
-  assert.equal(
-    await seed
-      .first()
-      .evaluate((el) => getComputedStyle(el.ownerSVGElement).overflow),
-    'visible',
+  assert.equal(await seed.count(), 1)
+  assert.equal(await page.locator('svg textPath').count(), 0)
+  assert.match(
+    await page.locator('li[lang="hy"]').textContent(),
+    /Ես քեզ սիրում եմ/,
   )
   await page.keyboard.press('Home')
+  for (const [step, stage] of [
+    [8200, 'growth'],
+    [41500, 'bud'],
+  ]) {
+    await page.clock.fastForward(step)
+    await page.waitForSelector('canvas[data-stage="' + stage + '"]')
+  }
   await page.keyboard.press('End')
+  await page.waitForSelector('canvas[data-stage="flower"]')
   await seed.first().waitFor({ state: 'detached' })
   await page.keyboard.press('-')
   await page.waitForFunction(

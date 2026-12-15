@@ -1,4 +1,6 @@
+import { makeSeed, seedPose } from './seed.util'
 import { makeSoil } from './soil.util'
+import { root } from './stem.util'
 import { pose, sceneScale } from './pose.util'
 import {
   Group,
@@ -39,9 +41,18 @@ export async function createScene(canvas: HTMLCanvasElement) {
   const soil = makeSoil()
   world.add(mesh, soil)
   scene.add(world)
+  let seed: ReturnType<typeof makeSeed> | undefined
+  function disposeSeed() {
+    if (!seed) return
+    scene.remove(seed)
+    seed.material.uniforms.atlas.value.dispose()
+    seed.material.dispose()
+    seed.geometry.dispose()
+    seed = undefined
+  }
   let width = 0,
     height = 0
-  function draw(a: View, gather = 1, bloom = 1) {
+  function draw(a: View, gather = 1, bloom = 1, ms = 11220) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
     if (w !== width || h !== height) {
@@ -72,17 +83,28 @@ export async function createScene(canvas: HTMLCanvasElement) {
       canvas.dataset.view = view
       canvas.dataset.zoom = String(a.zoom)
       canvas.dataset.close = String(a.zoom >= 2)
-      canvas.parentElement?.style.setProperty(
-        '--turn',
-        'rotate(' +
-          a.yaw * 0.68 +
-          'rad) scale(' +
-          a.zoom +
-          ',' +
-          a.zoom * (0.78 + 0.22 * Math.cos(a.pitch * 2)) +
-          ')',
-      )
     }
+    mesh.visible = gather > 0
+    if (ms < 2800) {
+      if (!seed) {
+        seed = makeSeed()
+        scene.add(seed)
+      }
+      const { spin, size, opacity, drop } = seedPose(ms)
+      const r = Math.min(0.43 * w, 0.285 * h, 245) / scale
+      seed.position.copy(root).applyEuler(rotation).add(offset)
+      seed.position.y +=
+        (((1 - drop) * 0.415 - 0.015 * drop) * h) / scale / a.zoom
+      seed.rotation.copy(rotation)
+      seed.rotateY(0.23 * Math.sin(spin * 3))
+      seed.rotateZ(0.24 - 0.98 * drop)
+      seed.rotateX(spin)
+      seed.scale.setScalar(r * size)
+      seed.material.uniforms.opacity.value = opacity
+    } else disposeSeed()
+    const stage =
+      ms < 2800 ? 'seed' : gather < 1 ? 'growth' : bloom < 1 ? 'bud' : 'flower'
+    if (canvas.dataset.stage !== stage) canvas.dataset.stage = stage
     mesh.material.uniforms.zoom.value = a.zoom * Math.min(1, d / 660 + 0.1)
     mesh.material.uniforms.bloom.value = bloom
     mesh.material.uniforms.gather.value = gather
@@ -94,14 +116,13 @@ export async function createScene(canvas: HTMLCanvasElement) {
       a,
       geometry.attributes.position.array,
       scale / Math.min(canvas.clientWidth, canvas.clientHeight),
-      -0.32,
-      -0.28,
     )
   }
   return {
     draw,
     constrainView,
     dispose() {
+      disposeSeed()
       soil.material.uniforms.atlas.value.dispose()
       soil.material.dispose()
       soil.geometry.dispose()

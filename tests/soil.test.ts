@@ -1,11 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
-import {
-  soilGeometry,
-  glyphs,
-  root,
-} from '../src/units/flower/lib/soil.util.ts'
+import { soilGeometry, glyphs } from '../src/units/flower/lib/soil.util.ts'
+import { root } from '../src/units/flower/lib/stem.util.ts'
 import { pose } from '../src/units/flower/lib/pose.util.ts'
 import { initial } from '../src/units/flower/lib/view.util.ts'
 test('terrain is a relief of single glyphs with the stem planted at its centre', () => {

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { controller } from './controller.service'
 import { createScene } from '../lib/scene.util'
 export function useFlower() {
-  const [intro, setIntro] = useState(false)
   const overlay = useRef<HTMLCanvasElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const actions = useRef<ReturnType<typeof controller> | null>(null)
@@ -26,7 +25,6 @@ export function useFlower() {
         actions.current = controller(
           el,
           result.draw,
-          setIntro,
           result.constrainView,
           overlay.current!,
         )
@@ -40,5 +38,5 @@ export function useFlower() {
       scene?.dispose()
     }
   }, [])
-  return { state, intro, canvas, overlay }
+  return { state, canvas, overlay }
 }

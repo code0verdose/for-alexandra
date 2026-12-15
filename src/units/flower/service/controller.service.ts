@@ -5,8 +5,7 @@ import { timeline, cycleTime } from '../lib/timeline.util'
 import { photons as drawPhotons } from '../lib/photons.util'
 export function controller(
   canvas: HTMLCanvasElement,
-  draw: (a: View, gather?: number, bloom?: number) => void,
-  onIntro: (playing: boolean) => void,
+  draw: (a: View, gather?: number, bloom?: number, ms?: number) => void,
   constrainView: (a: View) => View,
   overlay: HTMLCanvasElement,
 ) {
@@ -22,7 +21,6 @@ export function controller(
     if (!playing) return
     playing = false
     overlay.width = 1
-    onIntro(false)
     update(target)
   }
   const pts = new Map<number, { x: number; y: number }>()
@@ -45,17 +43,9 @@ export function controller(
     if (playing && phase.done) {
       playing = false
       overlay.width = 1
-      onIntro(false)
     }
     if (playing) drawPhotons(overlay, ms, current)
-    if (
-      lastGrowth !== phase.growth ||
-      current !== target ||
-      diff > 0 ||
-      !playing ||
-      phase.growth > 0
-    )
-      draw(current, phase.growth, phase.bloom)
+    draw(current, phase.growth, phase.bloom, ms)
     lastGrowth = phase.growth
     frame = current === target && !playing ? 0 : requestAnimationFrame(paint)
   }
@@ -197,8 +187,7 @@ export function controller(
     update(target)
   })
   observer.observe(canvas)
-  onIntro(playing)
-  draw(initial, playing ? 0 : 1, playing ? 0 : 1)
+  draw(initial, playing ? 0 : 1, playing ? 0 : 1, playing ? 0 : 11220)
   update(initial)
   return {
     dispose() {

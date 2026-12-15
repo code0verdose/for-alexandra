@@ -1,3 +1,4 @@
+import { base, stem, tilt as flowerTilt, lean } from './stem.util.ts'
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three'
 const { sin, cos, pow, PI, abs, sqrt } = Math
 const tau = PI * 2
@@ -10,6 +11,8 @@ export function flower() {
   let anchor = new Vector3(),
     startAt = 0
   const growth: number[] = []
+  let azimuth = 0
+  const attachment: number[] = []
   const center: number[] = [],
     along: number[] = [],
     pos: number[] = [],
@@ -44,6 +47,7 @@ export function flower() {
           v = j / h,
           k = start + j * (w + 1) + i
         const p = sample(u, v)
+        attachment.push(azimuth)
         growth.push(anchor.x, anchor.y, anchor.z, startAt)
         pos.push(p.x, p.y, p.z)
         along.push(dir.x, dir.y, dir.z)
@@ -70,18 +74,18 @@ export function flower() {
       }
   }
   const tilted = (p: Vector3) =>
-    p.applyAxisAngle(axisX, 0.68).applyAxisAngle(axisZ, -0.155)
+    p.applyAxisAngle(axisX, flowerTilt).applyAxisAngle(axisZ, lean)
   const axisX = new Vector3(1, 0, 0),
     axisZ = new Vector3(0, 0, 1)
   const polar = (r: number, y: number, a: number) =>
     tilted(new Vector3(sin(a) * r, y, cos(a) * r))
   // Each whorl has a different bend, flared lip, cup and depth of scalloping.
   const rings = [
-    [7, 2.6, -0.18, 0.7, 0.12, 0.45],
-    [8, 2.52, 0.33, 0.69, 0.21, 0.41],
-    [8, 2.21, 0.79, 0.7, 0.29, 0.35],
-    [9, 1.89, 1.1, 0.63, 0.28, 0.29],
-    [10, 1.57, 1.28, 0.54, 0.21, 0.21],
+    [7, 2.6, -0.18, 0.71, 0.19, 0.31],
+    [8, 2.52, 0.41, 0.69, 0.28, 0.3],
+    [8, 2.21, 0.92, 0.7, 0.34, 0.26],
+    [9, 1.89, 1.22, 0.63, 0.33, 0.23],
+    [10, 1.57, 1.39, 0.54, 0.21, 0.21],
     [11, 1.26, 1.38, 0.5, 0.18, 0.19],
     [12, 0.97, 1.46, 0.48, 0.16, 0.15],
     [12, 0.71, 1.48, 0.49, 0.12, 0.12],
@@ -95,10 +99,10 @@ export function flower() {
         b = random() * tau,
         twist = jitter() * 0.44 - 0.19
       const radius = R * (1 + jitter() * 0.12),
-        height = Y + jitter() * 0.29
+        height = Y + jitter() * 0.235
       const start = -1.52 + Math.max(0, n - 3) * 0.24
       const angle = span * (0.92 + random() * 0.25)
-      const amp = (n < 4 ? 0.074 : 0.101) * Math.min(1, R * 1.85)
+      const amp = (n < 4 ? 0.063 : 0.085) * Math.min(1, R * 1.85)
       const tilt = 0.28 * jitter()
 
       grid(
@@ -127,11 +131,11 @@ export function flower() {
             x * angle * (0.57 + 0.43 * fan) +
             twist * (1 - v) +
             0.048 * sin(phase + v * 4)
-          const tip = 1 - sqrt(1 - 0.999 * pow(abs(x), 2.45))
+          const tip = 1 - sqrt(1 - 0.999 * pow(abs(x), 2.13))
           const rise = v * (1 - 0.35 * tip)
           const r =
             radius * (0.095 + 0.905 * fan) -
-            0.16 * R * pow(v, 7) * Math.min(n * 0.21, 1) -
+            0.21 * R * pow(v, 6) * Math.min(n * 0.21, 1) -
             reflex * (fan - lip) +
             bulge * sin(PI * v) +
             v * (0.105 * R * x - 0.139 * R * tip) +
@@ -139,7 +143,7 @@ export function flower() {
           const y =
             start +
             (height - start) * rise +
-            reflex * (sin(PI * v) * 0.75 - 0.09 * pow(v, 12)) +
+            reflex * (sin(PI * v) * 0.48 - 0.09 * pow(v, 12)) +
             v * (tilt * x - 0.18 * edge) +
             amp * (frill * lip + 0.35 * flutes * v)
           return polar(r, y, sweep)
@@ -147,21 +151,6 @@ export function flower() {
       )
     }
   })
-  const base = tilted(new Vector3(0, -1.43, 0))
-  function stem(t: number) {
-    return base
-      .clone()
-      .add(
-        new Vector3(
-          0.62 * sin(5.3 * t) -
-            0.59 * t +
-            0.052 * sin(22 * t) +
-            0.022 * sin(38 * t),
-          -6 * t,
-          0.26 * sin(6 * t) + 0.084 * sin(17 * t),
-        ),
-      )
-  }
   function branch(path: (t: number) => Vector3, r: number) {
     grid(20, path === stem ? 155 : 55, tau * r, 2, random(), (u, v) => {
       const d = path(v + 0.001)
@@ -176,11 +165,11 @@ export function flower() {
               0.13 * v +
               0.09 * sin(v * 29) +
               0.038 * sin(v * 67) +
-              0.46 * bump(0.38, 0.024) +
-              0.33 * bump(0.44, 0.018) +
+              0.46 * bump(0.44, 0.024) +
+              0.33 * bump(0.515, 0.018) +
               0.25 * bump(0.75, 0.027) +
               0.14 * bump(0.203, 0.018)) *
-            (0.35 + 0.65 * Math.min(1, v * 14))
+            (0.45 + 0.55 * Math.min(1, v * 45) + 0.68 * bump(0.038, 0.021))
           : 1 - 0.24 * v
       return path(v).addScaledVector(
         normal.applyAxisAngle(d, u * tau),
@@ -219,59 +208,48 @@ export function flower() {
       return p
     })
   }
-  // Six lobes join the curved neck and bow out under the petal bowl.
-  // Each blade has its own cupped cross-section and a recurved tip.
+  // A continuous cup at the neck separates into six recurved blades.
   for (let i = 0; i < 6; i++) {
-    const a = ((i + 0.46) * tau) / 6
-    const neck = stem(0.135)
-    const length = 1.5 + 0.13 * sin(3.17 * i + 0.6)
-    const breadth = 0.282 + 0.042 * cos(i * 4.18)
-    grid(24, 70, breadth * 2, 1, 0.49 + 0.075 * sin(i * 2.41), (u, v) => {
+    azimuth = ((i + 0.31) * tau) / 6
+    const length = 1.54 + 0.12 * cos(3.17 * i + 0.6)
+    grid(24, 70, 0.87, 1, 0.78 + 0.09 * sin(i * 2.41), (u, v) => {
       const x = 2 * u - 1
-      const r = 0.048 + length * pow(v, 1.15)
       const wave = sin(PI * v)
-      const angle = a + 0.12 * wave - 0.13 * v
-      const span = x * breadth * pow(wave, 0.81) * (1.3 - 0.55 * v)
-      return new Vector3(
-        neck.x * (1 - v * 0.81) + r * sin(angle) + span * cos(angle),
-        neck.y -
-          0.046 * wave -
-          0.31 * v -
-          0.3 * v * cos(angle) +
-          0.21 * sin(PI * 2 * v) * v +
-          0.105 * x * x * wave,
-        neck.z +
-          0.55 * v +
-          r * cos(angle) -
-          span * sin(angle) +
-          0.082 * wave * abs(x),
-      )
+      const span = 0.565 * (1 - pow(v, 1.44)) + 0.07 * wave
+      const angle = azimuth + span * x + 0.12 * wave - 0.085 * v
+      const r = 0.15 + length * pow(v, 1.1)
+      const h =
+        -1.43 -
+        0.36 +
+        0.25 * sin(PI * v * 1.45) -
+        0.19 * v +
+        0.103 * x * x * wave -
+        0.064 * wave * (1 - abs(x))
+      return polar(r, h, angle)
     })
   }
+  azimuth = 0
   for (const [h, s, l, z] of [
-    [0.38, -1, 1.22, 0.27],
-    [0.44, 1, 1.12, 0.53],
-    [0.75, -1, 0.86, -0.21],
+    [0.44, -1, 1.14, 0.27],
+    [0.515, 1, 1.1, 0.53],
+    [0.76, 1, 0.91, -0.13],
   ]) {
     const origin = stem(h)
     anchor = origin
-    startAt = h > 0.6 ? 0.27 : h > 0.4 ? 0.18 : 0.245
+    startAt = h > 0.6 ? 0.27 : h > 0.5 ? 0.18 : 0.245
+    const turn = h > 0.6 ? -0.86 : s < 0 ? 0.18 : 0.94
+    const vertical = new Vector3(0, 1, 0)
+    const fan = (x: number, y: number, z: number) =>
+      new Vector3(x, y, z).applyAxisAngle(vertical, turn)
     const path = (v: number) =>
-      origin
-        .clone()
-        .add(new Vector3(s * v * l, 0.58 * v - 0.07 * sin(3 * v), v * z))
+      origin.clone().add(fan(s * v * l, 0.58 * v - 0.07 * sin(3 * v), v * z))
     branch(path, 0.041)
-    leaf(path(1), new Vector3(s * 1.53 * l, 0.99, 0.36), 0.41, 0.24 * s, 0.88)
-    leaf(
-      path(0.8),
-      new Vector3(s * 1.36 * l, -0.41, 0.49),
-      0.37,
-      -0.52 * s,
-      0.72,
-    )
-    leaf(path(0.66), new Vector3(s * 0.68 * l, 1.19, -0.3), 0.3, 0.65 * s, 0.57)
+    leaf(path(1), fan(s * 1.53 * l, 0.99, 0.36), 0.41, 0.24 * s, 0.88)
+    leaf(path(0.8), fan(s * 1.36 * l, -0.41, 0.49), 0.37, -0.52 * s, 0.72)
+    leaf(path(0.66), fan(s * 0.68 * l, 1.19, -0.3), 0.3, 0.65 * s, 0.57)
   }
   const geo = new BufferGeometry()
+  geo.setAttribute('azimuth', new Float32BufferAttribute(attachment, 1))
   geo.setAttribute('growth', new Float32BufferAttribute(growth, 4))
   geo.setAttribute('center', new Float32BufferAttribute(center, 3))
   geo.setAttribute('along', new Float32BufferAttribute(along, 3))
