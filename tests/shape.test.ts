@@ -53,3 +53,17 @@ test('stem flares at leaf nodes and narrows at the growing tip', () => {
   }
   assert.ok(node > middle * 1.2 && middle > tip * 1.4)
 })
+test('leaf coordinates have a continuous midrib with symmetrical side distances', () => {
+  const g = flower(),
+    { uv, part } = g.attributes
+  const row = Array.from({ length: part.count }, (_, i) => i).find(
+    (i) => part.getZ(i) === 1 && part.getY(i) === 0.5,
+  )!
+  assert.ok(row > 0)
+  for (let i = 1; i <= 12; i++) {
+    assert.equal(uv.getX(row + 12 - i), uv.getX(row + 12))
+    assert.equal(uv.getX(row + 12 + i), uv.getX(row + 12))
+    assert.equal(uv.getY(row + 12 - i), -uv.getY(row + 12 + i))
+  }
+  assert.ok(uv.getY(row + 12) === 0)
+})

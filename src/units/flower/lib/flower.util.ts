@@ -59,11 +59,9 @@ export function flower() {
             -across * (0.77 + 0.23 * sin(1.57 * v)),
           )
         } else if (kind === 1) {
-          const side = Math.abs(across)
-          uv.push(
-            length * 0.9 + side * 0.45,
-            -x * (0.18 + width * 0.75) * (0.94 - 0.48 * v),
-          )
+          // Distance along the midrib and signed distance away from it.
+          // Split the two sets of diagonal text baselines in the fragment shader.
+          uv.push(length, across * (0.58 + 0.42 * sin(PI * v)))
         } else {
           uv.push(0.83 * length - 0.55 * across, -0.55 * length - 0.83 * across)
         }

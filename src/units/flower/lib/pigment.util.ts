@@ -98,6 +98,11 @@ export function pigment(atlas: Texture) {
         p=node+blade*leaf;
       }
       fade=smoothstep(.0,.10,leaf);
+      if(part.z<1.5 && start<.5){
+        float edge=abs(part.x-.5)*2.;
+        float at=start+.09*v+.23*edge;
+        fade*=smoothstep(at,at+.10,gather);
+      }
     }
     vec3 tangent=mat3(modelViewMatrix)*along;
     vec2 dir=normalize(tangent.xy+vec2(.0001,0.));
@@ -106,6 +111,7 @@ export function pigment(atlas: Texture) {
     vec3 world=mat3(modelViewMatrix)*(position-center);
     U=vec2(dot(world.xy,dir),dot(world.xy,vec2(-dir.y,dir.x)));
     arc=uv*orientation;
+    if(part.z>.5&&part.z<1.5)arc=vec2(uv.x*orientation,uv.y);
     if(growth.w<0.)arc=-arc;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
    }`,
@@ -146,6 +152,27 @@ export function pigment(atlas: Texture) {
     // Slight perspective correction at glancing angles keeps the handwriting visible.
     if(P.z<.5) stroke=mix(stroke,U,vec2(.46,.24));
     stroke+=vec2(4.31,3.28)*P.w;
+    if(P.z>.5&&P.z<1.5){
+      float lengthwise=abs(arc.x);
+      float r=abs(arc.y);
+      float face=gl_FrontFacing?1.:-1.;
+      float direction=arc.x<0.?-1.:1.;
+      if(r<.026){
+        // Isolate one luminous line along the midrib.
+        stroke=vec2(lengthwise,-arc.y*face)*direction*.78;
+        stroke+=vec2(.16, .04*(floor(P.w*31.)+.5));
+        ink=mix(ink,vec3(.86,1.,.61),.87);
+      }else{
+        // Lines branch off the midrib and bend towards the leaf tip.
+        float side=arc.y<0.?-1.:1.;
+        float across=r-.026;
+        float sweep=.58*across+.82*across*across;
+        vec2 vein=vec2(.57*lengthwise+.86*across,.835*(lengthwise-sweep));
+        stroke=vein*vec2(1.,side*face)*direction;
+        stroke+=vec2(2.7,2.1)*P.w+vec2(.42,.34)*side;
+        ink*=.73+.28*pow(.5+.5*cos(6.283185*vein.y/.12),3.);
+      }
+    }
     vec2 coord=stroke*vec2(.5,1.)/(32.*.040);
     float glyph=texture2D(atlas,coord,-.46*(1.-nearView)).r;
     float coverage=mix(min(1.,glyph*2.45),smoothstep(.04,.85,glyph),nearView);
