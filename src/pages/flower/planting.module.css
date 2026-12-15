@@ -1,0 +1,90 @@
+.intro {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.seed {
+  overflow: visible;
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  width: min(96vw, 62vh, 510px);
+  transform: translate(-50%, -50%) rotate(-10deg);
+  animation: plant 6300ms both;
+  filter: drop-shadow(0 0 6px #ff708e48);
+}
+.seed > g {
+  transform-origin: 225px 144px;
+  transform: var(--turn, none);
+}
+.seed text {
+  font:
+    500 22px Menlo,
+    monospace;
+  fill: #ffebce;
+}
+.seed text:nth-of-type(4n + 2) {
+  fill: #ffadc2;
+}
+.seed text:nth-of-type(4n + 3) {
+  font-family: Arial, sans-serif;
+  font-size: 26px;
+  fill: #ffcfb2;
+}
+.seed text:nth-of-type(4n + 4) {
+  fill: #ff9dbb;
+}
+.soil {
+  position: absolute;
+  width: max(100%, 780px);
+  left: 50%;
+  transform: translateX(-50%);
+  top: 78%;
+  height: 28%;
+  animation: earth 40000ms both;
+}
+.soil svg {
+  width: 100%;
+  height: 100%;
+}
+.soil text {
+  fill: #edaa80;
+  font:
+    15px Menlo,
+    monospace;
+}
+@keyframes plant {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-20deg) scale(0.85);
+  }
+  15%,
+  64% {
+    opacity: 1;
+    top: 40%;
+    transform: translate(-50%, -50%) rotate(-10deg);
+  }
+  90% {
+    opacity: 1;
+    top: 79.5%;
+    transform: translate(-50%, -50%) rotate(-52deg) scale(0.145);
+  }
+  99%,
+  100% {
+    opacity: 0;
+    top: 84%;
+    transform: translate(-50%, -50%) rotate(-64deg) scale(0.088);
+  }
+}
+@keyframes earth {
+  0%,
+  58% {
+    opacity: 1;
+    top: 78%;
+  }
+  100% {
+    opacity: 0;
+    top: 102%;
+  }
+}

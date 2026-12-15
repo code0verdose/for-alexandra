@@ -1,0 +1,10 @@
+body {
+  margin: 0;
+  background: #0c070c;
+  color: #fff2ee;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+canvas:focus-visible {
+  outline: 2px solid #ffb4c6;
+  outline-offset: 3px;
+}

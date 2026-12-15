@@ -1,0 +1,55 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { flower } from '../src/units/flower/lib/flower.util.ts'
+import { initial, constrain } from '../src/units/flower/lib/view.util.ts'
+test('all petals and leaves have lighting and finite coordinates', () => {
+  const g = flower()
+  const count = g.attributes.position.count
+  assert.equal(count, readFileSync('assets/light.bin').length)
+  assert.ok(count > 100000)
+  for (const a of Object.values(g.attributes)) {
+    assert.equal(a.count, count)
+    assert.ok(a.array.every(Number.isFinite))
+  }
+  assert.ok(g.index!.array.every((i) => i < count))
+  g.dispose()
+})
+test('panning cannot lose the subject at maximum zoom', () => {
+  const a = { ...initial, zoom: 24, x: 8, y: 6 }
+  const b = constrain(a, new Float32Array([0, 0, 0, 0.2, -0.16, 0]), 1)
+  assert.ok(Math.hypot(b.x, b.y) < 0.2)
+  assert.equal(constrain(initial, new Float32Array([0, 0, 0]), 1), initial)
+})
+test('petal lettering runs from the root to the edge, stem letters spiral', () => {
+  const geo = flower()
+  const uv = geo.attributes.uv,
+    part = geo.attributes.part
+  const last = 65 * 36
+  assert.ok(uv.getX(last + 32) > uv.getX(32) + 1)
+  assert.ok(Math.abs(uv.getY(last + 32) - uv.getY(32)) < 0.02)
+  const stem = Array.from({ length: part.count }, (_, i) => i).find(
+    (i) => part.getZ(i) === 2,
+  )!
+  assert.ok(Math.abs(uv.getY(stem + 21) - uv.getY(stem)) > 0.02)
+})
+test('stem flares at leaf nodes and narrows at the growing tip', () => {
+  const g = flower(),
+    a = g.attributes
+  let tip = 0,
+    node = 0,
+    middle = 0
+  for (let i = 0; i < a.part.count; i++) {
+    if (a.growth.getW(i) !== -1 || a.part.getX(i) !== 0) continue
+    const t = a.part.getY(i)
+    const diam = Math.hypot(
+      ...[0, 1, 2].map(
+        (k) => a.position.array[i * 3 + k] - a.position.array[(i + 10) * 3 + k],
+      ),
+    )
+    if (t === 0) tip = diam
+    if (Math.abs(t - 0.38) < 0.01) node = Math.max(diam, node)
+    if (Math.abs(t - 0.31) < 0.012) middle = Math.max(diam, middle)
+  }
+  assert.ok(node > middle * 1.2 && middle > tip * 1.4)
+})
