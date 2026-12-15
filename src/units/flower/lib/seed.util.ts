@@ -5,7 +5,7 @@ import {
   Mesh,
   ShaderMaterial,
   Vector4,
-  Vector2,
+  Matrix3,
 } from 'three'
 import { seedLines } from '../model/seed.constant.ts'
 import { assemblyVertex, strandLayout } from './assembly.util.ts'
@@ -121,7 +121,7 @@ export function makeSeed() {
       opacity: { value: 1 },
       seconds: { value: 0 },
       layoutSize: { value: new Vector4() },
-      orbit: { value: new Vector2() },
+      orbit: { value: new Matrix3() },
     },
     vertexShader: assemblyVertex,
     fragmentShader: `

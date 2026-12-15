@@ -9,7 +9,7 @@
     radial-gradient(ellipse at 50% 20%, #070916, #020309 80%);
 }
 .canvas,
-.dust {
+.sky {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -24,22 +24,9 @@
 .canvas:active {
   cursor: grabbing;
 }
-.dust {
-  overflow: hidden;
+.sky {
+  z-index: -1;
   pointer-events: none;
-  font:
-    400 1rem Menlo,
-    monospace;
-  transition: opacity 0.45s;
-}
-.dust span {
-  position: absolute;
-  text-shadow: 0 0 9px currentColor;
-}
-.dust span:empty {
-  background: currentColor;
-  border-radius: 50%;
-  box-shadow: 0 0 6px currentColor;
 }
 
 .hidden {
@@ -55,96 +42,10 @@
   inset: 40% 10% auto;
   text-align: center;
 }
-.root:has(canvas[data-close='true']) .dust {
-  opacity: 0.1;
-}
-@media (max-width: 700px) {
-  .dust span:nth-child(even) {
-    display: none;
-  }
-}
 .photons {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .dust span:not(:empty) {
-    animation-name: float;
-    animation-duration: 14s;
-    animation-iteration-count: infinite;
-    animation-direction: alternate;
-    animation-timing-function: ease-in-out;
-  }
-}
-@keyframes float {
-  from {
-    translate: -5px -7px;
-  }
-  to {
-    translate: 6px 12px;
-  }
-}
-
-.fall {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  opacity: 0;
-  font:
-    500 1rem Menlo,
-    monospace;
-}
-.fall span {
-  position: absolute;
-  top: -4vh;
-  text-shadow: 0 0 8px currentColor;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .root:has(canvas[data-stage='flower']) .fall {
-    opacity: 1;
-    transition: opacity 2s ease;
-  }
-  .root:has(canvas[data-stage='flower']) .fall span {
-    animation-name: drift-down;
-    animation-iteration-count: infinite;
-    animation-timing-function: linear;
-  }
-  .root:has(canvas[data-close='true']) .fall span:nth-child(odd) {
-    display: none;
-  }
-}
-@media (max-width: 700px) {
-  .fall span:nth-child(3n) {
-    display: none;
-  }
-}
-@keyframes drift-down {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(-20deg);
-    opacity: 0;
-  }
-  18% {
-    transform: translate3d(2.6vw, 17vh, 0) rotate(15deg);
-    opacity: 0.58;
-  }
-  38% {
-    transform: translate3d(0.8vw, 36vh, 0) rotate(-7deg);
-    opacity: 0.29;
-  }
-  63% {
-    transform: translate3d(-2.7vw, 60vh, 0) rotate(-35deg);
-    opacity: 0.52;
-  }
-  82% {
-    transform: translate3d(-1vw, 78vh, 0) rotate(-8deg);
-    opacity: 0.27;
-  }
-  100% {
-    transform: translate3d(2vw, 96vh, 0) rotate(22deg);
-    opacity: 0;
-  }
 }

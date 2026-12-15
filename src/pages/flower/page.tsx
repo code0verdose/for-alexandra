@@ -1,12 +1,10 @@
 import { useFlower, messages } from '@/units/flower'
-import { Dust } from './dust.component'
 import s from './flower.module.css'
 export function FlowerPage() {
-  const { state, canvas, overlay } = useFlower()
+  const { state, canvas, overlay, sky } = useFlower()
   return (
     <main className={s.root}>
       <h1 className={s.hidden}>Alexandra. I love you</h1>
-      <Dust />
       <canvas
         ref={canvas}
         tabIndex={0}
@@ -17,6 +15,7 @@ export function FlowerPage() {
       >
         Alexandra. I love you
       </canvas>
+      <canvas className={s.sky} ref={sky} aria-hidden="true" />
       <p className={s.hidden} id="instructions">
         Стрелки поворачивают цветок, вблизи перемещают его. Плюс и минус меняют
         масштаб. Home возвращает исходный вид. End показывает раскрытый цветок.

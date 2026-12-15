@@ -1,3 +1,4 @@
+import { makeSky } from '../lib/sky.util'
 import { sway, still } from '../lib/sway.util'
 import { frameY } from '../lib/pose.util'
 import { initial, limit, move, zoomAt, type View } from '../lib/view.util'
@@ -16,6 +17,7 @@ export function controller(
   ) => void,
   constrainView: (a: View) => View,
   overlay: HTMLCanvasElement,
+  sky: HTMLCanvasElement,
 ) {
   const reduced = matchMedia('(prefers-reduced-motion:reduce)')
   let frame = 0,
@@ -24,6 +26,21 @@ export function controller(
     current = initial
   const start = performance.now()
   let playing = !reduced.matches
+  const drawSky = makeSky(sky)
+  let settledAt: number | undefined
+  let lastSky = 0
+  let idle = 0
+  function drift(time: number) {
+    if (reduced.matches || settledAt === undefined) {
+      idle = 0
+      return
+    }
+    if (time - lastSky >= 1000 / 30 - 1) {
+      drawSky(current, 1, (time - start) / 1000, (time - settledAt) / 1000)
+      lastSky = time
+    }
+    idle = requestAnimationFrame(drift)
+  }
   let lastGrowth = -1
   let previous = initial,
     horizontal = still,
@@ -56,6 +73,16 @@ export function controller(
       playing = false
       overlay.width = 1
     }
+    if (phase.done) settledAt ??= time
+    drawSky(
+      current,
+      phase.growth,
+      reduced.matches ? 0 : (time - start) / 1000,
+      reduced.matches || settledAt === undefined
+        ? 0
+        : (time - settledAt) / 1000,
+    )
+    lastSky = time
     if (playing && ms >= 0) drawPhotons(overlay, ms, current)
     if (phase.done && !reduced.matches) {
       horizontal = sway(horizontal, current.yaw - previous.yaw, seconds)
@@ -80,6 +107,7 @@ export function controller(
       vertical === still
         ? 0
         : requestAnimationFrame(paint)
+    if (!frame && !reduced.matches) idle = requestAnimationFrame(drift)
   }
   function update(a: View, snap = false) {
     if (!playing || lastGrowth > 0.92) a = constrainView(a)
@@ -87,6 +115,8 @@ export function controller(
     target = a
     if (snap) current = a
     if (!frame) {
+      cancelAnimationFrame(idle)
+      idle = 0
       last = performance.now()
       frame = requestAnimationFrame(paint)
     }
@@ -231,6 +261,7 @@ export function controller(
       abort.abort()
       observer.disconnect()
       cancelAnimationFrame(frame)
+      cancelAnimationFrame(idle)
     },
   }
 }

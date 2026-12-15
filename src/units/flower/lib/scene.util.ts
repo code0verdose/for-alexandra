@@ -1,3 +1,4 @@
+import { initial } from './view.util'
 import { introDuration } from './timeline.util'
 import { assemblyStage } from './assembly.util'
 import { makeSeed, seedPose } from './seed.util'
@@ -6,6 +7,7 @@ import { root } from './stem.util'
 import { pose, sceneScale } from './pose.util'
 import {
   Group,
+  Matrix4,
   Mesh,
   Scene,
   Texture,
@@ -40,6 +42,10 @@ export async function createScene(canvas: HTMLCanvasElement) {
   geometry.setAttribute('light', new BufferAttribute(data, 1, true))
   const mesh = new Mesh(geometry, pigment(texture))
   const world = new Group()
+  const upright = new Matrix4()
+    .makeRotationFromEuler(pose(initial, 1, 1, 0).rotation)
+    .invert()
+  const skyRotation = new Matrix4()
   const soil = makeSoil()
   world.add(mesh, soil)
   scene.add(world)
@@ -117,7 +123,9 @@ export async function createScene(canvas: HTMLCanvasElement) {
         line / scale,
         gap / scale,
       )
-      uniforms.orbit.value.set(a.yaw, a.pitch)
+      uniforms.orbit.value.setFromMatrix4(
+        skyRotation.makeRotationFromEuler(rotation).multiply(upright),
+      )
     } else disposeSeed()
     const stage =
       ms < 0

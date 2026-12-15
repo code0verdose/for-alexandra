@@ -60,6 +60,25 @@ try {
     ),
     0,
   )
+  const sky = page.locator('canvas[aria-hidden="true"]').first()
+  const skyFrame = () => sky.evaluate((c) => c.toDataURL())
+  await page.waitForFunction(
+    () =>
+      document.querySelector('canvas[aria-hidden="true"]').width >= innerWidth,
+  )
+  const before = await skyFrame()
+  await touch('touchStart', [240])
+  await touch('touchMove', [325])
+  await touch('touchEnd', [])
+  await page.waitForFunction(
+    () => document.querySelector('canvas').dataset.view !== '0,0',
+  )
+  assert.ok((await skyFrame()) !== before)
+  await page.keyboard.press('Home')
+  await page.waitForFunction(
+    () => document.querySelector('canvas').dataset.view === '0,0',
+  )
+  assert.ok((await skyFrame()) === before)
   await page.evaluate(() =>
     document
       .querySelector('canvas')

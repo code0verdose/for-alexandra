@@ -1,3 +1,4 @@
+import { skyOrbit } from './sky.util'
 import { root, base, stemLength, rootT } from './stem.util'
 import { pose } from './pose.util'
 import { Vector3 } from 'three'
@@ -54,21 +55,28 @@ export function photons(el: HTMLCanvasElement, ms: number, view: View) {
   ctx.clearRect(0, 0, w, h)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  const orbit = skyOrbit(view, w, h, timeline(ms).growth)
   arrivals.forEach((hit, i) => {
     const time = (ms - hit) * (hit < 2800 ? 1.35 : 3.15)
     const duration = 1510 + 310 * sin(i * 7)
     if (time < -duration || time > 460) return
     const [tx, ty] = target(Math.max(hit, ms), i, w, h, view)
     const side = i % 2 ? 1 : -1
-    const x0 = w * (0.5 + side * (0.36 + 0.105 * cos(i * 3.71))),
-      y0 = h * (0.45 + 0.33 * sin(i * 11.24))
+    const source = new Vector3(
+      w * (0.5 + side * (0.36 + 0.105 * cos(i * 3.71))),
+      h * (0.45 + 0.33 * sin(i * 11.24)),
+      -2.6 - 1.4 * cos(i * 8.1),
+    ).applyMatrix4(orbit)
+    const arc = new Vector3(side * w * 0.035, h * 0.15 * cos(i * 2), 0.75)
+      .applyMatrix4(orbit)
+      .sub(new Vector3().applyMatrix4(orbit))
     const f = Math.max(0, 1 + Math.min(0, time) / duration)
     function point(t: number) {
       const p = t * t,
         curve = sin(t * PI)
       return [
-        x0 + (tx - x0) * p + side * curve * w * 0.035,
-        y0 + (ty - y0) * p + curve * h * 0.15 * cos(i * 2),
+        source.x + (tx - source.x) * p + curve * arc.x,
+        source.y + (ty - source.y) * p + curve * arc.y,
       ]
     }
     const [x, y] = point(f)

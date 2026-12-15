@@ -25,24 +25,13 @@ try {
   const seed = page.locator('canvas[data-stage="seed"]')
   const letters = page.locator('canvas[data-stage="letters"]')
   await letters.waitFor()
-  const fallingLetters = () =>
-    page.evaluate(
-      () =>
-        document.getAnimations().filter((animation) => {
-          const effect = animation.effect
-          return (
-            effect instanceof KeyframeEffect &&
-            effect
-              .getKeyframes()
-              .some(
-                (frame) =>
-                  frame.transform &&
-                  new DOMMatrix(frame.transform).m42 > innerHeight * 0.9,
-              )
-          )
-        }).length,
-    )
-  assert.equal(await fallingLetters(), 0)
+  const sky = page.locator('canvas[aria-hidden="true"]').first()
+  const skyFrame = () => sky.evaluate((c) => c.toDataURL())
+  await page.waitForFunction(
+    () =>
+      document.querySelector('canvas[aria-hidden="true"]').width >= innerWidth,
+  )
+  const startSky = await skyFrame()
   assert.equal(await page.getByRole('button').count(), 0)
   assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1)
   assert.equal(await page.getByRole('main').count(), 1)
@@ -53,6 +42,7 @@ try {
   await page.mouse.move(841, 377, { steps: 3 })
   await page.mouse.up()
   assert.notEqual(await pose(), initial)
+  assert.ok((await skyFrame()) !== startSky)
   await art.focus()
   await page.keyboard.press('+')
   await page.waitForFunction(
@@ -79,7 +69,9 @@ try {
   await page.keyboard.press('End')
   await page.waitForSelector('canvas[data-stage="flower"]')
   await seed.first().waitFor({ state: 'detached' })
-  assert.ok((await fallingLetters()) > 0)
+  const beforeFall = await skyFrame()
+  await page.clock.fastForward(2800)
+  assert.ok((await skyFrame()) !== beforeFall)
   const resting = await pose()
   await page.keyboard.press('ArrowRight')
   await page.waitForFunction(

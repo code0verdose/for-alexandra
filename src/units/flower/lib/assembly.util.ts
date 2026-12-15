@@ -51,7 +51,7 @@ export const assemblyVertex = `
  attribute vec3 strand;
  uniform float seconds;
  uniform vec4 layoutSize;
- uniform vec2 orbit;
+ uniform mat3 orbit;
  varying vec2 st;
  varying vec3 N;
  varying float alpha, bent;
@@ -85,7 +85,10 @@ export const assemblyVertex = `
    float drift=sin(phase+t*.69);
    vec2 sky=page*vec2((randomValue(id+105.)-.5)*.94,randomValue(id+320.)*.65-.305);
    sky+=unit*vec2(cos(t*.8+phase),drift)*.76;
-   sky+=sin(orbit)*unit*vec2(2.,1.5)*drift;
+   // Before they join words, the characters orbit the same planting point.
+   vec2 pivot=vec2(0.,.415*page.y);
+   vec3 loose=orbit*vec3(sky+pivot,-(.08+.32*seed)*page.y);
+   sky=loose.xy-pivot;
    // Break the lines into separate, gently bobbing groups of words.
    float beat=word*5.1+lang*2.05;
    vec2 grouped=vec2(center*size+spread*(word-.5)*unit*3.26,
