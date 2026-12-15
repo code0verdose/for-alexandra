@@ -1,3 +1,5 @@
+import { introDuration } from './timeline.util'
+import { assemblyStage } from './assembly.util'
 import { makeSeed, seedPose } from './seed.util'
 import { makeSoil } from './soil.util'
 import { root } from './stem.util'
@@ -52,7 +54,7 @@ export async function createScene(canvas: HTMLCanvasElement) {
   }
   let width = 0,
     height = 0
-  function draw(a: View, gather = 1, bloom = 1, ms = 11220) {
+  function draw(a: View, gather = 1, bloom = 1, ms = 11220, lean = 0, nod = 0) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
     if (w !== width || h !== height) {
@@ -100,12 +102,41 @@ export async function createScene(canvas: HTMLCanvasElement) {
       seed.rotateZ(0.24 - 0.98 * drop)
       seed.rotateX(spin)
       seed.scale.setScalar(r * size)
-      seed.material.uniforms.opacity.value = opacity
+      const uniforms = seed.material.uniforms
+      uniforms.opacity.value = opacity
+      uniforms.seconds.value = (ms + introDuration) / 1000
+      const line = Math.min(
+        (0.79 * w) / Math.max(seed.userData.maxAdvance, 14.5),
+        0.064 * h,
+        51,
+      )
+      const gap = Math.min(0.13 * h, 1.52 * line + 0.033 * h)
+      uniforms.layoutSize.value.set(
+        w / scale,
+        h / scale,
+        line / scale,
+        gap / scale,
+      )
+      uniforms.orbit.value.set(a.yaw, a.pitch)
     } else disposeSeed()
     const stage =
-      ms < 2800 ? 'seed' : gather < 1 ? 'growth' : bloom < 1 ? 'bud' : 'flower'
+      ms < 0
+        ? assemblyStage(ms)
+        : ms < 2800
+          ? 'seed'
+          : gather < 1
+            ? 'growth'
+            : bloom < 1
+              ? 'bud'
+              : 'flower'
     if (canvas.dataset.stage !== stage) canvas.dataset.stage = stage
     mesh.material.uniforms.zoom.value = a.zoom * Math.min(1, d / 660 + 0.1)
+    const c = Math.cos(a.yaw),
+      s = Math.sin(a.yaw)
+    mesh.material.uniforms.bend.value.set(
+      lean * c - nod * s,
+      lean * s + nod * c,
+    )
     mesh.material.uniforms.bloom.value = bloom
     mesh.material.uniforms.gather.value = gather
     renderer.render(scene, camera)

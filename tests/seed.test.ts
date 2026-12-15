@@ -30,3 +30,10 @@ test('the seed turns, falls to the planting point and disappears before sproutin
   assert.equal(land.opacity, 0)
   assert.ok(land.size < start.size)
 })
+
+test('a fully visible seed takes over from the assembly without a fade or size change', () => {
+  assert.equal(seedPose(0).opacity, 1)
+  assert.equal(seedPose(0).size, 1)
+  assert.equal(seedPose(0).drop, 0)
+  assert.equal(seedPose(-18000).drop, 0)
+})

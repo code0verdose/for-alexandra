@@ -1,10 +1,11 @@
 import { axis, rootT, stemLength } from './stem.util'
-import { DoubleSide, ShaderMaterial, Texture } from 'three'
+import { DoubleSide, ShaderMaterial, Texture, Vector2 } from 'three'
 export function pigment(atlas: Texture) {
   return new ShaderMaterial({
     side: DoubleSide,
     uniforms: {
       atlas: { value: atlas },
+      bend: { value: new Vector2() },
       zoom: { value: 1 },
       gather: { value: 1 },
       bloom: { value: 1 },
@@ -14,6 +15,7 @@ export function pigment(atlas: Texture) {
    attribute vec4 part,growth;
    attribute vec3 along,center;
    uniform float gather,bloom,zoom;
+   uniform vec2 bend;
    varying vec4 P;
    varying vec2 U;
    varying vec3 N;
@@ -30,11 +32,11 @@ export function pigment(atlas: Texture) {
    vec3 spine(float t){
      float s=1.-t/${rootT};
      float g=gather;
-     float bend=1.-smoothstep(.105,.41,g);
+     float hookWeight=1.-smoothstep(.105,.41,g);
      vec3 root=mature(${rootT});
      vec3 hook=vec3(.39*(cos(3.48*s)-1.),1.18*s+.44*sin(3.8*s),.15*sin(5.*s));
      vec3 grown=mature(t)-root;
-     vec3 shoot=mix(hook, grown*vec3(.32,.48,.68),1.-bend);
+     vec3 shoot=mix(hook, grown*vec3(.32,.48,.68),1.-hookWeight);
      vec3 shape=mix(shoot,grown,smoothstep(.22,1.,g));
      return root+shape*smoothstep(.0,.34,g);
    }
@@ -128,6 +130,11 @@ export function pigment(atlas: Texture) {
     arc=uv*orientation;
     if(part.z>.5&&part.z<1.5)arc=vec2(uv.x*orientation,uv.y);
     if(growth.w<0.)arc=-arc;
+    // Flex above the root. The flower head moves as one with the upper stem.
+    vec3 fromRoot=p-mature(${rootT});
+    vec2 flex=bend*smoothstep(0.,4.8,fromRoot.y);
+    p.xz+=flex*fromRoot.y;
+    p.y-=dot(flex,fromRoot.xz);
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
    }`,
     fragmentShader: `

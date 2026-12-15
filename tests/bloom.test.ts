@@ -39,9 +39,11 @@ test('absorbed letters accelerate the shoot and the opening petals without jumps
   }
 })
 import { cycleTime } from '../src/units/flower/lib/timeline.util.ts'
-test('real time includes planting, growth and a full 75 second cycle', () => {
-  assert.equal(cycleTime(0), 0)
-  assert.equal(cycleTime(6300), 2800)
-  assert.equal(timeline(cycleTime(74900)).done, false)
-  assert.equal(timeline(cycleTime(75000)).done, true)
+test('18 seconds of drifting letters precede the complete 75 second plant cycle', () => {
+  assert.equal(cycleTime(0), -18000)
+  assert.equal(cycleTime(18000), 0)
+  assert.equal(cycleTime(24300), 2800)
+  assert.equal(timeline(cycleTime(24000)).growth, 0)
+  assert.equal(timeline(cycleTime(92999)).done, false)
+  assert.equal(timeline(cycleTime(93000)).done, true)
 })

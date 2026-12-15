@@ -4,57 +4,91 @@ import {
   Float32BufferAttribute,
   Mesh,
   ShaderMaterial,
+  Vector4,
+  Vector2,
 } from 'three'
 import { seedLines } from '../model/seed.constant.ts'
+import { assemblyVertex, strandLayout } from './assembly.util.ts'
 import { smooth } from './timeline.util.ts'
 const { sin, cos, PI } = Math
 
 // The seam is on the underside. Each row follows a meridian from heel to tip.
-export function seedGeometry() {
-  const n = 128,
-    m = seedLines.length * 4
+export function seedGeometry(
+  measure: (s: string, lang: string) => number = (s) => s.length * 40,
+) {
   const pos: number[] = [],
     uv: number[] = [],
-    tri: number[] = []
-  for (let j = 0; j <= m; j++) {
-    const v = j / m,
-      phi = (v - 0.5) * 2 * PI
-    for (let i = 0; i <= n; i++) {
-      const u = i / n,
-        theta = PI * (u - 0.5)
-      const x = sin(theta)
-      const a = phi + 0.23 * x - 0.12 * sin(3 * x)
-      const radius =
-        cos(theta) *
-        (1 - 0.34 * x) *
-        (0.99 + 0.018 * cos(6 * a + 2 * x) + 0.012 * sin(11 * a))
-      pos.push(
-        x,
-        0.64 * radius * sin(a) + 0.115 * x * x - 0.04,
-        0.563 * radius * cos(a),
-      )
-      uv.push(0.5 + 0.5 * (0.82 * u * 2 - 0.82 + 0.18 * x), v)
-      const k = j * (n + 1) + i
-      if (i && j) tri.push(k - n - 2, k - n - 1, k, k - n - 2, k, k - 1)
+    tri: number[] = [],
+    glyph: number[] = [],
+    strand: number[] = []
+  seedLines.forEach(({ lang }, row) => {
+    const cells = strandLayout(row, (s) => measure(s, lang))
+    for (const cell of cells) {
+      const columns = Math.max(3, Math.ceil((cell.right - cell.left) * 128))
+      for (let j = 0; j <= 4; j++) {
+        const v = (row + j / 4) / seedLines.length
+        const phi = (v - 0.5) * 2 * PI
+        for (let i = 0; i <= columns; i++) {
+          const h = cell.left + ((cell.right - cell.left) * i) / columns
+          // Invert the original non-uniform UV spacing to place the glyph
+          // boundaries exactly on the curved surface.
+          let theta = PI * (h - 0.5)
+          for (let n = 0; n < 4; n++) {
+            theta -=
+              ((0.82 * theta) / PI + 0.09 * sin(theta) + 0.5 - h) /
+              (0.82 / PI + 0.09 * cos(theta))
+          }
+          const x = sin(theta)
+          const a = phi + 0.23 * x - 0.12 * sin(3 * x)
+          const radius =
+            cos(theta) *
+            (1 - 0.34 * x) *
+            (0.99 + 0.018 * cos(6 * a + 2 * x) + 0.012 * sin(11 * a))
+          const k = pos.length / 3
+          pos.push(
+            x,
+            0.64 * radius * sin(a) + 0.115 * x * x - 0.04,
+            0.563 * radius * cos(a),
+          )
+          uv.push(h, v)
+          glyph.push(
+            (cell.left + cell.right) / 2,
+            cell.word,
+            cell.id,
+            cell.advance,
+          )
+          strand.push(cell.language, row, cell.primary)
+          if (i && j)
+            tri.push(
+              k - columns - 2,
+              k - columns - 1,
+              k,
+              k - columns - 2,
+              k,
+              k - 1,
+            )
+        }
+      }
     }
-  }
+  })
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(pos, 3))
   geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2))
+  geometry.setAttribute('glyph', new Float32BufferAttribute(glyph, 4))
+  geometry.setAttribute('strand', new Float32BufferAttribute(strand, 3))
   geometry.setIndex(tri)
   geometry.computeVertexNormals()
   return geometry
 }
 
 export function seedPose(ms: number) {
-  const t = ms / 2800
+  const t = Math.max(0, ms) / 2800
   const drop = smooth((t - 0.64) / 0.36)
   return {
     drop,
-    spin: -0.55 + 1.52 * t,
-    size:
-      (0.83 + 0.17 * smooth(t / 0.15)) * (1 - 0.91 * smooth((t - 0.64) / 0.29)),
-    opacity: smooth(t / 0.1) * (1 - smooth((t - 0.915) / 0.085)),
+    spin: -0.55 + 1.52 * t + Math.min(0, ms) * 0.00016,
+    size: 1 - 0.91 * smooth((t - 0.64) / 0.29),
+    opacity: 1 - smooth((t - 0.915) / 0.085),
   }
 }
 export function makeSeed() {
@@ -65,11 +99,11 @@ export function makeSeed() {
   c.textBaseline = 'middle'
   c.textAlign = 'center'
   c.fillStyle = '#fff'
+  c.fontKerning = 'none'
+  const font = (lang: string) =>
+    lang === 'hy' ? 'bold 70px Arial, sans-serif' : 'bold 68px Menlo, monospace'
   seedLines.forEach(({ lang, text }, i) => {
-    c.font =
-      lang === 'hy'
-        ? 'bold 70px Arial, sans-serif'
-        : 'bold 68px Menlo, monospace'
+    c.font = font(lang)
     const line = text
     c.save()
     c.translate(image.width * 0.5, (seedLines.length - i - 0.5) * 80)
@@ -82,21 +116,22 @@ export function makeSeed() {
   const mat = new ShaderMaterial({
     transparent: true,
     depthWrite: true,
-    uniforms: { atlas: { value: atlas }, opacity: { value: 1 } },
-    vertexShader: `
-   varying vec2 st;
-   varying vec3 N;
-   void main(){
-     st=uv;
-     N=normalMatrix*normal;
-     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-   }`,
+    uniforms: {
+      atlas: { value: atlas },
+      opacity: { value: 1 },
+      seconds: { value: 0 },
+      layoutSize: { value: new Vector4() },
+      orbit: { value: new Vector2() },
+    },
+    vertexShader: assemblyVertex,
     fragmentShader: `
    uniform sampler2D atlas;
    uniform float opacity;
+   varying float alpha,bent;
    varying vec2 st;
    varying vec3 N;
    void main(){
+     if(alpha<.003)discard;
      vec3 n=normalize(N);
      float key=dot(n,normalize(vec3(-.44,.66,.76)));
      float edge=pow(1.-max(0.,n.z),2.);
@@ -106,8 +141,20 @@ export function makeSeed() {
      ink+=vec3(.24,.18,.16)*edge+vec3(.09,.16,.24)*smoothstep(.77,1.,key);
      float letter=texture2D(atlas,st,-.25).a;
      if(letter<.02)discard;
-     gl_FragColor=vec4(ink,letter*opacity);
+     vec3 skyInk=mix(vec3(1.,.68,.76),vec3(1.,.88,.71),mod(strand+1.,2.));
+     gl_FragColor=vec4(mix(skyInk,ink,bent),letter*opacity*alpha);
    }`,
   })
-  return new Mesh(seedGeometry(), mat)
+  const geometry = seedGeometry((text, lang) => {
+    c.font = font(lang)
+    return c.measureText(text).width
+  })
+  const mesh = new Mesh(geometry, mat)
+  const letters = geometry.getAttribute('glyph')
+  let maxAdvance = 0
+  for (let i = 0; i < letters.count; i++)
+    maxAdvance = Math.max(maxAdvance, letters.getW(i))
+  mesh.userData.maxAdvance = maxAdvance
+  mesh.frustumCulled = false
+  return mesh
 }

@@ -27,3 +27,14 @@ export const particles = Array.from({ length: 365 }, (_, i) => {
     },
   }
 })
+
+export const falling = Array.from('AաxЯeնևLаսJяրvлiԱe').map((char, i) => ({
+  char,
+  style: {
+    left: 3 + ((i * 37) % 92) + '%',
+    fontSize: 11 + ((i * 7) % 9) + 'px',
+    color: ['#ffb5ce', '#ffd8a2', '#c9ceff'][i % 3],
+    animationDuration: 15 + ((i * 5) % 13) + 's',
+    animationDelay: -((i * 3.74) % 15) + 's',
+  },
+}))

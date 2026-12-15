@@ -25,7 +25,10 @@ export function timeline(ms: number) {
 }
 
 // The short planting sequence is followed by slower growth and petal movement.
-export function cycleTime(ms: number) {
+export const introDuration = 18000
+export function cycleTime(elapsed: number) {
+  const ms = elapsed - introDuration
+  if (ms < 0) return ms
   if (ms <= 6300) return (ms * 2800) / 6300
   return 2800 + (Math.min(68700, ms - 6300) * 8420) / 68700
 }

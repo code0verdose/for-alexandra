@@ -18,8 +18,8 @@ try {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(url)
-  const seed = page.locator('canvas[data-stage="seed"]')
-  await seed.first().waitFor()
+  const letters = page.locator('canvas[data-stage="letters"]')
+  await letters.first().waitFor()
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth === innerWidth,
@@ -43,14 +43,23 @@ try {
   await page.waitForFunction(
     () => +document.querySelector('canvas').dataset.zoom > 1,
   )
-  assert.equal(await seed.count(), 1)
+  assert.equal(await letters.count(), 1)
   await page.setViewportSize({ width: 844, height: 390 })
   await page.reload()
-  await seed.first().waitFor()
+  await letters.first().waitFor()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.reload()
   await page.waitForSelector('canvas[data-zoom="1"]')
-  assert.equal(await seed.count(), 0)
+  assert.equal(await letters.count(), 0)
+  assert.equal(await page.locator('canvas[data-stage="flower"]').count(), 1)
+  assert.equal(
+    await page.evaluate(
+      () =>
+        document.getAnimations().filter((a) => a instanceof CSSAnimation)
+          .length,
+    ),
+    0,
+  )
   await page.evaluate(() =>
     document
       .querySelector('canvas')

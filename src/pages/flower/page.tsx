@@ -12,7 +12,7 @@ export function FlowerPage() {
         tabIndex={0}
         role="img"
         className={s.canvas}
-        aria-label="Из семечка с признаниями на четырёх языках вырастает пион"
+        aria-label="Буквы собираются в признания на четырёх языках, сворачиваются в семечко, и из него вырастает пион"
         aria-describedby="instructions"
       >
         Alexandra. I love you

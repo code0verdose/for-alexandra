@@ -23,7 +23,26 @@ try {
   await page.goto(url)
   const art = page.getByRole('img')
   const seed = page.locator('canvas[data-stage="seed"]')
-  await seed.first().waitFor()
+  const letters = page.locator('canvas[data-stage="letters"]')
+  await letters.waitFor()
+  const fallingLetters = () =>
+    page.evaluate(
+      () =>
+        document.getAnimations().filter((animation) => {
+          const effect = animation.effect
+          return (
+            effect instanceof KeyframeEffect &&
+            effect
+              .getKeyframes()
+              .some(
+                (frame) =>
+                  frame.transform &&
+                  new DOMMatrix(frame.transform).m42 > innerHeight * 0.9,
+              )
+          )
+        }).length,
+    )
+  assert.equal(await fallingLetters(), 0)
   assert.equal(await page.getByRole('button').count(), 0)
   assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1)
   assert.equal(await page.getByRole('main').count(), 1)
@@ -39,7 +58,7 @@ try {
   await page.waitForFunction(
     () => +document.querySelector('canvas').dataset.zoom > 1,
   )
-  assert.equal(await seed.count(), 1)
+  assert.equal(await letters.count(), 1)
   assert.equal(await page.locator('svg textPath').count(), 0)
   assert.match(
     await page.locator('li[lang="hy"]').textContent(),
@@ -47,6 +66,10 @@ try {
   )
   await page.keyboard.press('Home')
   for (const [step, stage] of [
+    [6200, 'words'],
+    [3300, 'phrases'],
+    [4200, 'wrapping'],
+    [4600, 'seed'],
     [8200, 'growth'],
     [41500, 'bud'],
   ]) {
@@ -56,6 +79,13 @@ try {
   await page.keyboard.press('End')
   await page.waitForSelector('canvas[data-stage="flower"]')
   await seed.first().waitFor({ state: 'detached' })
+  assert.ok((await fallingLetters()) > 0)
+  const resting = await pose()
+  await page.keyboard.press('ArrowRight')
+  await page.waitForFunction(
+    (before) => document.querySelector('canvas').dataset.view !== before,
+    resting,
+  )
   await page.keyboard.press('-')
   await page.waitForFunction(
     () => document.querySelector('canvas').dataset.zoom === '0.82',

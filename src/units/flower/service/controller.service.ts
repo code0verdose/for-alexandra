@@ -1,3 +1,4 @@
+import { sway, still } from '../lib/sway.util'
 import { frameY } from '../lib/pose.util'
 import { initial, limit, move, zoomAt, type View } from '../lib/view.util'
 
@@ -5,7 +6,14 @@ import { timeline, cycleTime } from '../lib/timeline.util'
 import { photons as drawPhotons } from '../lib/photons.util'
 export function controller(
   canvas: HTMLCanvasElement,
-  draw: (a: View, gather?: number, bloom?: number, ms?: number) => void,
+  draw: (
+    a: View,
+    gather?: number,
+    bloom?: number,
+    ms?: number,
+    lean?: number,
+    nod?: number,
+  ) => void,
   constrainView: (a: View) => View,
   overlay: HTMLCanvasElement,
 ) {
@@ -17,6 +25,9 @@ export function controller(
   const start = performance.now()
   let playing = !reduced.matches
   let lastGrowth = -1
+  let previous = initial,
+    horizontal = still,
+    vertical = still
   function stop() {
     if (!playing) return
     playing = false
@@ -29,6 +40,7 @@ export function controller(
     const step = reduced.matches
       ? 1
       : 1 - Math.exp(-Math.min(50, time - last) / 73)
+    const seconds = (time - last) / 1000
     last = time
     let diff = 0
     const next = { ...current }
@@ -44,10 +56,30 @@ export function controller(
       playing = false
       overlay.width = 1
     }
-    if (playing) drawPhotons(overlay, ms, current)
-    draw(current, phase.growth, phase.bloom, ms)
+    if (playing && ms >= 0) drawPhotons(overlay, ms, current)
+    if (phase.done && !reduced.matches) {
+      horizontal = sway(horizontal, current.yaw - previous.yaw, seconds)
+      vertical = sway(vertical, current.pitch - previous.pitch, seconds)
+    } else {
+      horizontal = vertical = still
+    }
+    previous = current
+    draw(
+      current,
+      phase.growth,
+      phase.bloom,
+      ms,
+      horizontal.angle,
+      vertical.angle,
+    )
     lastGrowth = phase.growth
-    frame = current === target && !playing ? 0 : requestAnimationFrame(paint)
+    frame =
+      current === target &&
+      !playing &&
+      horizontal === still &&
+      vertical === still
+        ? 0
+        : requestAnimationFrame(paint)
   }
   function update(a: View, snap = false) {
     if (!playing || lastGrowth > 0.92) a = constrainView(a)
@@ -187,7 +219,12 @@ export function controller(
     update(target)
   })
   observer.observe(canvas)
-  draw(initial, playing ? 0 : 1, playing ? 0 : 1, playing ? 0 : 11220)
+  draw(
+    initial,
+    playing ? 0 : 1,
+    playing ? 0 : 1,
+    playing ? cycleTime(0) : 11220,
+  )
   update(initial)
   return {
     dispose() {
