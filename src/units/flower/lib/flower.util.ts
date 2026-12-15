@@ -219,9 +219,34 @@ export function flower() {
       return p
     })
   }
+  // Six lobes join the curved neck and bow out under the petal bowl.
+  // Each blade has its own cupped cross-section and a recurved tip.
   for (let i = 0; i < 6; i++) {
-    const a = (i * tau) / 6
-    leaf(base.clone(), polar(1.42, -1.02, a).sub(base), 0.21, a, 0.35)
+    const a = ((i + 0.46) * tau) / 6
+    const neck = stem(0.135)
+    const length = 1.5 + 0.13 * sin(3.17 * i + 0.6)
+    const breadth = 0.282 + 0.042 * cos(i * 4.18)
+    grid(24, 70, breadth * 2, 1, 0.49 + 0.075 * sin(i * 2.41), (u, v) => {
+      const x = 2 * u - 1
+      const r = 0.048 + length * pow(v, 1.15)
+      const wave = sin(PI * v)
+      const angle = a + 0.12 * wave - 0.13 * v
+      const span = x * breadth * pow(wave, 0.81) * (1.3 - 0.55 * v)
+      return new Vector3(
+        neck.x * (1 - v * 0.81) + r * sin(angle) + span * cos(angle),
+        neck.y -
+          0.046 * wave -
+          0.31 * v -
+          0.3 * v * cos(angle) +
+          0.21 * sin(PI * 2 * v) * v +
+          0.105 * x * x * wave,
+        neck.z +
+          0.55 * v +
+          r * cos(angle) -
+          span * sin(angle) +
+          0.082 * wave * abs(x),
+      )
+    })
   }
   for (const [h, s, l, z] of [
     [0.38, -1, 1.22, 0.27],

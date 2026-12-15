@@ -1,3 +1,4 @@
+import { rootT } from './soil.util'
 import { DoubleSide, ShaderMaterial, Texture } from 'three'
 export function pigment(atlas: Texture) {
   return new ShaderMaterial({
@@ -25,10 +26,10 @@ export function pigment(atlas: Texture) {
    // The growing spine starts at a fixed soil line. A hook straightens
    // from the base towards the tip while the upper internodes elongate.
    vec3 spine(float t){
-     float s=1.-t/.655;
+     float s=1.-t/${rootT};
      float g=gather;
      float bend=1.-smoothstep(.105,.41,g);
-     vec3 root=mature(.655);
+     vec3 root=mature(${rootT});
      vec3 hook=vec3(.55*(cos(3.86*s)-1.),.99*s+.625*sin(3.91*s),.15*sin(5.*s));
      vec3 grown=mature(t)-root;
      vec3 shoot=mix(hook, grown*vec3(.32,.48,.68),1.-bend);
@@ -62,8 +63,8 @@ export function pigment(atlas: Texture) {
       shell.xy=mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*shell.xy;
       float taper=mix(.65+.35*smoothstep(0.,.27,v),1.,smoothstep(.42,.86,gather));
       p=spine(v)+shell*(.32+.68*smoothstep(.13,.94,gather))*taper;
-      p.y-=gather*max(0.,v-.83)*26.;
-      fade=smoothstep(.0,.03,gather);
+
+      fade=smoothstep(.0,.03,gather)*(1.-smoothstep(${rootT}-.01,${rootT}+.016,v));
     }else{
       float t=(base.y-growth.y)/6.;
       vec3 node=spine(t);
@@ -86,7 +87,11 @@ export function pigment(atlas: Texture) {
         float radius=(.035*(1.-v)+(.053+.23*shellSize)*curve)*lift;
         float turn=phi+.88*v+(part.x-.5)*1.9;
         vec3 cover=tangent*(len*v-.052)+radius*(right*cos(turn)+front*sin(turn));
-        p=head+mix(cover,limb,spread);
+        // Stay clasped around the developing bud. The outer petals
+        // and calyx then open together, leaving the stem junction intact.
+        vec3 clasp=vec3(limb.x*.72,limb.y*.29+.58*v,limb.z*.77);
+        vec3 calyx=mix(clasp,limb,smoothstep(.04,.64,bloom));
+        p=head+mix(cover,calyx,spread);
         leaf=lift;
       }else{
         float dist=length(limb);

@@ -1,5 +1,7 @@
-import { pose } from './pose.util'
+import { makeSoil } from './soil.util'
+import { pose, sceneScale } from './pose.util'
 import {
+  Group,
   Mesh,
   Scene,
   Texture,
@@ -33,7 +35,10 @@ export async function createScene(canvas: HTMLCanvasElement) {
   const geometry = flower()
   geometry.setAttribute('light', new BufferAttribute(data, 1, true))
   const mesh = new Mesh(geometry, pigment(texture))
-  scene.add(mesh)
+  const world = new Group()
+  const soil = makeSoil()
+  world.add(mesh, soil)
+  scene.add(world)
   let width = 0,
     height = 0
   function draw(a: View, gather = 1, bloom = 1) {
@@ -55,8 +60,10 @@ export async function createScene(canvas: HTMLCanvasElement) {
     camera.bottom = -camera.top
     camera.zoom = a.zoom
     camera.updateProjectionMatrix()
-    mesh.position.copy(offset)
-    mesh.rotation.copy(rotation)
+    soil.material.uniforms.pixels.value =
+      scale * a.zoom * renderer.getPixelRatio()
+    world.position.copy(offset)
+    world.rotation.copy(rotation)
     const view = a.yaw + ',' + a.pitch
     if (
       canvas.dataset.view !== view ||
@@ -82,20 +89,22 @@ export async function createScene(canvas: HTMLCanvasElement) {
     renderer.render(scene, camera)
   }
   function constrainView(a: View) {
-    const scale = Math.min(
-      canvas.clientHeight / 7.45,
-      canvas.clientWidth / 5.94,
-    )
+    const scale = sceneScale(canvas.clientWidth, canvas.clientHeight)
     return constrain(
       a,
       geometry.attributes.position.array,
       scale / Math.min(canvas.clientWidth, canvas.clientHeight),
+      -0.32,
+      -0.28,
     )
   }
   return {
     draw,
     constrainView,
     dispose() {
+      soil.material.uniforms.atlas.value.dispose()
+      soil.material.dispose()
+      soil.geometry.dispose()
       geometry.dispose()
       mesh.material.dispose()
       texture.dispose()

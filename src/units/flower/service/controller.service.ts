@@ -1,3 +1,4 @@
+import { frameY } from '../lib/pose.util'
 import { initial, limit, move, zoomAt, type View } from '../lib/view.util'
 
 import { timeline, cycleTime } from '../lib/timeline.util'
@@ -84,7 +85,11 @@ export function controller(
     opts = { signal: abort.signal }
   const point = (ev: MouseEvent) => ({
     x: (ev.clientX - canvas.clientWidth * 0.5) / dim(),
-    y: (ev.clientY - canvas.clientHeight * 0.413) / dim(),
+    y:
+      (ev.clientY -
+        canvas.clientHeight *
+          frameY(canvas.clientWidth, canvas.clientHeight, target.pitch)) /
+      dim(),
   })
   canvas.addEventListener(
     'wheel',

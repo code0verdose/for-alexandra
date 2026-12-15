@@ -3,13 +3,10 @@
   height: 100dvh;
   overflow: hidden;
   isolation: isolate;
-  background: radial-gradient(
-    ellipse at 48% 41%,
-    #401a27 0%,
-    #1f0f19 39%,
-    #0d090f 71%,
-    #08070b
-  );
+  background:
+    radial-gradient(ellipse at 38% 45%, #11102690, transparent 58%),
+    radial-gradient(ellipse at 79% 54%, #0c102880, transparent 45%),
+    radial-gradient(ellipse at 50% 20%, #070916, #020309 80%);
 }
 .canvas,
 .dust {
@@ -42,7 +39,7 @@
 .dust span:empty {
   background: currentColor;
   border-radius: 50%;
-  box-shadow: 0 0 7px 1px currentColor;
+  box-shadow: 0 0 6px currentColor;
 }
 
 .hidden {
@@ -62,14 +59,6 @@
   opacity: 0.1;
 }
 @media (max-width: 700px) {
-  .root {
-    background: radial-gradient(
-      ellipse at 50% 42%,
-      #381523,
-      #120b12 64%,
-      #08070b
-    );
-  }
   .dust span:nth-child(even) {
     display: none;
   }

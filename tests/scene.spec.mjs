@@ -45,6 +45,11 @@ try {
   await page.keyboard.press('Home')
   await page.keyboard.press('End')
   await seed.first().waitFor({ state: 'detached' })
+  await page.keyboard.press('-')
+  await page.waitForFunction(
+    () => document.querySelector('canvas').dataset.zoom === '0.82',
+  )
+  await page.keyboard.press('Home')
   await page.mouse.wheel(0, -280)
   await page.waitForFunction(
     () => +document.querySelector('canvas').dataset.zoom > 1,

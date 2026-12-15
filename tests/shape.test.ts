@@ -67,3 +67,18 @@ test('leaf coordinates have a continuous midrib with symmetrical side distances'
   }
   assert.ok(uv.getY(row + 12) === 0)
 })
+test('the six open sepals fan out below the blossom with tapered tips', () => {
+  const mesh = flower()
+  const { position, growth, part } = mesh.attributes
+  const tips = []
+  for (let i = 0; i < part.count; i++) {
+    if (growth.getW(i) > 0.5 && part.getX(i) === 0.5 && part.getY(i) === 1) {
+      tips.push([position.getX(i), position.getY(i)])
+    }
+  }
+  assert.equal(tips.length, 6)
+  assert.ok(tips.filter(([, y]) => y < -1.87).length >= 3)
+  assert.ok(tips.some(([x, y]) => x < -0.9 && y < -1.85))
+  assert.ok(tips.some(([x, y]) => x > 1 && y < -1.85))
+  mesh.dispose()
+})

@@ -1,3 +1,4 @@
+import { root } from './soil.util'
 import { pose } from './pose.util'
 import { Vector3 } from 'three'
 import type { View } from './view.util'
@@ -14,14 +15,15 @@ function target(ms: number, i: number, w: number, h: number, view: View) {
     bend = smooth((g - 0.105) / 0.305),
     mature = smooth((g - 0.22) / 0.78)
   let x =
-    -0.76 +
+    root.x +
     rise *
-      ((-0.55 * 1.75 * (1 - bend) + 0.59 * 0.32 * bend) * (1 - mature) +
-        0.59 * mature)
+      ((-0.55 * 1.75 * (1 - bend) + (-0.172 - root.x) * 0.32 * bend) *
+        (1 - mature) +
+        (-0.172 - root.x) * mature)
   let y =
-    -5.03 +
+    root.y +
     rise *
-      ((0.555 * (1 - bend) + 3.93 * 0.48 * bend) * (1 - mature) + 3.93 * mature)
+      ((0.555 * (1 - bend) + 5.46 * 0.48 * bend) * (1 - mature) + 5.46 * mature)
   const bud = smooth((g - 0.56) / 0.43)
   const lean = 1.12 * (1 - smooth((g - 0.6) / 0.37))
   x += bud * (-sin(lean) + (0.61 + 1.44 * bloom) * sin(i * 2.4))
@@ -30,7 +32,7 @@ function target(ms: number, i: number, w: number, h: number, view: View) {
     x += (i === 11 ? -1 : 1) * 0.86
     y -= 0.75
   }
-  const t = new Vector3(x, y, -1.07 + bud * 1.25)
+  const t = new Vector3(x, y, root.z + bud * 1.25)
     .applyEuler(rotation)
     .add(offset)
   return [w * 0.5 + t.x * scale * view.zoom, h * 0.5 - t.y * scale * view.zoom]
